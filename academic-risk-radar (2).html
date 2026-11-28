@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Academic Risk Radar</title>
+<style>
+/* ---------- Basic setup ---------- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #1b2a4a;
+  --blue: #2f5bea;
+  --bg: #f3f5f9;
+  --text: #222a3a;
+  --muted: #6b7486;
+  --line: #e1e5ee;
+  --green: #2e9e5b;
+  --orange: #e8890c;
+  --red: #d64545;
+}
+body { font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+button, input, select { font-family: inherit; font-size: 1rem; }
+
+/* ---------- Layout: sidebar + main ---------- */
+.layout { display: flex; min-height: 100vh; }
+.sidebar { width: 230px; background: var(--navy); color: #fff; padding: 24px 16px; flex-shrink: 0; }
+.sidebar h1 { font-size: 1.25rem; margin-bottom: 4px; }
+.sidebar .tagline { font-size: 0.8rem; color: #aab6d3; margin-bottom: 28px; }
+.nav-btn { display: block; width: 100%; text-align: left; background: none; border: none; color: #cfd8ee;
+  padding: 10px 12px; margin-bottom: 6px; border-radius: 6px; cursor: pointer; }
+.nav-btn:hover { background: rgba(255,255,255,0.1); }
+.nav-btn.active { background: var(--blue); color: #fff; }
+.main { flex: 1; padding: 28px; min-width: 0; }
+.page { display: none; }
+.page.active { display: block; }
+.page h2 { margin-bottom: 4px; }
+.page .subtitle { color: var(--muted); margin-bottom: 20px; }
+
+/* ---------- Cards ---------- */
+.card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 4px rgba(20,30,60,0.08); margin-bottom: 20px; }
+.card h3 { margin-bottom: 12px; font-size: 1.05rem; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 1px 4px rgba(20,30,60,0.08); border-left: 5px solid var(--blue); }
+.stat-card .label { color: var(--muted); font-size: 0.9rem; }
+.stat-card .value { font-size: 1.9rem; font-weight: 700; }
+.stat-card.high { border-left-color: var(--red); }
+.stat-card.medium { border-left-color: var(--orange); }
+.stat-card.low { border-left-color: var(--green); }
+.two-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* ---------- Bars ---------- */
+.bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.bar-label { width: 110px; font-size: 0.9rem; flex-shrink: 0; }
+.bar-track { flex: 1; background: #e9edf5; border-radius: 6px; height: 14px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; }
+.bar-value { width: 70px; text-align: right; font-size: 0.9rem; color: var(--muted); flex-shrink: 0; }
+.fill-low { background: var(--green); }
+.fill-medium { background: var(--orange); }
+.fill-high { background: var(--red); }
+
+/* ---------- Buttons ---------- */
+.btn { border: none; border-radius: 6px; padding: 9px 16px; cursor: pointer; background: var(--blue); color: #fff; }
+.btn:hover { opacity: 0.9; }
+.btn.secondary { background: #e4e9f5; color: var(--navy); }
+.btn.danger { background: var(--red); }
+.btn.small { padding: 5px 10px; font-size: 0.85rem; margin-right: 4px; }
+
+/* ---------- Toolbar and table ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.toolbar input, .toolbar select { padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+.toolbar input { flex: 1; min-width: 180px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 720px; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { background: #f6f8fc; font-size: 0.9rem; color: var(--muted); }
+tbody tr:hover { background: #f9fbff; }
+.empty-message { text-align: center; color: var(--muted); padding: 24px; display: none; }
+
+/* ---------- Risk badges ---------- */
+.badge { display: inline-block; white-space: nowrap; text-align: center; padding: 3px 10px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; color: #fff; }
+.badge.low { background: var(--green); }
+.badge.medium { background: var(--orange); }
+.badge.high { background: var(--red); }
+
+/* ---------- Modals ---------- */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,25,50,0.55); align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.modal-overlay.show { display: flex; }
+.modal { background: #fff; border-radius: 10px; padding: 24px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; }
+.modal h3 { margin-bottom: 14px; }
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-size: 0.9rem; margin-bottom: 4px; }
+.form-group input, .form-group select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.error-text { color: var(--red); font-size: 0.9rem; min-height: 1.3em; margin-bottom: 8px; }
+.modal-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.detail-line { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.suggestions { margin: 12px 0 0 18px; }
+.suggestions li { margin-bottom: 6px; }
+
+/* ---------- Risk analysis list ---------- */
+.formula-box { background: #f6f8fc; border-left: 4px solid var(--blue); padding: 12px 14px; border-radius: 6px; margin-bottom: 8px; }
+
+/* ---------- Links, profile, rankings ---------- */
+.link-btn { background: none; border: none; color: var(--blue); cursor: pointer; padding: 0; font-weight: 600; text-align: left; }
+.link-btn:hover { text-decoration: underline; }
+td.clickable { cursor: pointer; }
+.back-btn { margin-bottom: 16px; }
+.profile-title { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 4px; }
+.weak-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 0.75rem; font-weight: 600; background: #fdeaea; color: var(--red); }
+.bar-row.weak .bar-label { font-weight: 700; }
+.note { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+.callout { background: #f6f8fc; border-left: 4px solid var(--blue); padding: 12px 14px; border-radius: 6px; margin-top: 14px; }
+.meter-track { background: #e9edf5; border-radius: 6px; height: 16px; overflow: hidden; margin: 6px 0 14px; }
+.mini-list h4 { font-size: 0.95rem; margin-bottom: 6px; }
+.mini-list .detail-line:last-child { border-bottom: none; }
+.rank-row { display: grid; grid-template-columns: 26px minmax(90px, 150px) 1fr 48px 112px; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.rank-row:last-child { border-bottom: none; }
+.rank-no { color: var(--muted); font-size: 0.85rem; text-align: right; }
+.rank-track { position: relative; background: #e9edf5; border-radius: 8px; height: 18px; overflow: hidden; }
+.rank-track::before, .rank-track::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(27,42,74,0.35); z-index: 1; }
+.rank-track::before { left: 30%; }
+.rank-track::after { left: 50%; }
+.rank-track .bar-fill { border-radius: 8px; }
+.rank-score { font-weight: 700; text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.85rem; color: var(--muted); margin-bottom: 12px; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+
+/* ---------- Mobile ---------- */
+@media (max-width: 800px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: 100%; padding: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .sidebar .tagline { display: none; }
+  .sidebar h1 { width: 100%; margin-bottom: 4px; }
+  .nav-btn { width: auto; margin: 0; padding: 8px 10px; font-size: 0.9rem; }
+  .main { padding: 16px; }
+  .two-columns { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .rank-row { grid-template-columns: 22px 90px 1fr 40px; }
+  .rank-row .badge { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar navigation -->
+  <nav class="sidebar">
+    <h1>Academic Risk Radar</h1>
+    <p class="tagline">Spot students who need support early</p>
+    <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+    <button class="nav-btn" data-section="records">Student Records</button>
+    <button class="nav-btn" data-section="analysis">Risk Analysis</button>
+    <button class="nav-btn" data-section="about">About Project</button>
+  </nav>
+
+  <main class="main">
+
+    <!-- 1. Dashboard -->
+    <section id="dashboard" class="page active">
+      <h2>Dashboard</h2>
+      <p class="subtitle">A quick summary of the whole class.</p>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="label">Total students</div><div class="value" id="statTotal">0</div></div>
+        <div class="stat-card high"><div class="label">High risk</div><div class="value" id="statHigh">0</div></div>
+        <div class="stat-card medium"><div class="label">Medium risk</div><div class="value" id="statMedium">0</div></div>
+        <div class="stat-card low"><div class="label">Low risk</div><div class="value" id="statLow">0</div></div>
+        <div class="stat-card"><div class="label">Average attendance</div><div class="value" id="statAttendance">0%</div></div>
+        <div class="stat-card"><div class="label">Average performance</div><div class="value" id="statPerformance">0</div></div>
+      </div>
+      <div class="two-columns">
+        <div class="card">
+          <h3>Risk distribution</h3>
+          <div id="distributionBars"></div>
+        </div>
+        <div class="card">
+          <h3>Needs attention first</h3>
+          <div id="attentionList"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Academic overview</h3>
+        <div id="overviewBody"></div>
+      </div>
+    </section>
+
+    <!-- 2. Student Records -->
+    <section id="records" class="page">
+      <h2>Student Records</h2>
+      <p class="subtitle">Add, edit, search and manage students.</p>
+      <div class="card">
+        <div class="toolbar">
+          <input type="text" id="searchInput" placeholder="Search by name or roll number">
+          <select id="filterSelect">
+            <option value="all">All risk levels</option>
+            <option value="High">High Risk</option>
+            <option value="Medium">Medium Risk</option>
+            <option value="Low">Low Risk</option>
+          </select>
+          <button class="btn" id="addBtn">Add student</button>
+          <button class="btn secondary" id="restoreBtn">Restore sample data</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Roll no.</th><th>Name</th><th>Attendance</th><th>Internal marks</th>
+                <th>Assignments</th><th>Risk score</th><th>Risk category</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody"></tbody>
+          </table>
+        </div>
+        <p class="empty-message" id="emptyMessage">No students found. Try a different search or add a new student.</p>
+      </div>
+    </section>
+
+    <!-- 3. Risk Analysis -->
+    <section id="analysis" class="page">
+      <h2>Risk Analysis</h2>
+      <p class="subtitle">Students ranked from highest to lowest risk.</p>
+      <div class="card">
+        <h3>How the risk score is calculated</h3>
+        <div class="formula-box">Performance Score = (Attendance × 0.40) + (Internal Marks × 0.40) + (Assignments × 0.20)</div>
+        <div class="formula-box">Risk Score = 100 − Performance Score</div>
+        <p>Low Risk: below 30 &nbsp;|&nbsp; Medium Risk: 30 to 49 &nbsp;|&nbsp; High Risk: 50 or above</p>
+      </div>
+      <div class="stats-grid" id="analysisSummary"></div>
+      <div class="card">
+        <h3>Risk ranking</h3>
+        <div class="legend">
+          <span><span class="dot" style="background:var(--green)"></span>Low (below 30)</span>
+          <span><span class="dot" style="background:var(--orange)"></span>Medium (30 to 49)</span>
+          <span><span class="dot" style="background:var(--red)"></span>High (50 or above)</span>
+          <span>Thin lines on the bars mark scores 30 and 50. Click a name to open the profile.</span>
+        </div>
+        <div id="analysisList"></div>
+      </div>
+    </section>
+
+    <!-- Student profile (opened from records, ranking or dashboard) -->
+    <section id="profile" class="page">
+      <button class="btn secondary back-btn" id="profileBackBtn">&larr; Back</button>
+      <div id="profileBody"></div>
+    </section>
+
+    <!-- 4. About -->
+    <section id="about" class="page">
+      <h2>About Project</h2>
+      <p class="subtitle">Academic Risk Radar – a college mini project.</p>
+      <div class="card">
+        <h3>What it does</h3>
+        <p>This application helps teachers find students who may be at academic risk. It looks at attendance, internal marks and assignment completion, calculates a risk score, and suggests how to help each student.</p>
+      </div>
+      <div class="card">
+        <h3>Built with</h3>
+        <p>HTML5, CSS3 and vanilla JavaScript. Student data is stored in the browser using localStorage, so no server or database is needed.</p>
+      </div>
+      <div class="card">
+        <h3>Note</h3>
+        <p>All sample students are fictional. Risk scores are only a guide and should be combined with a teacher's own judgement.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Add / Edit student form -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal">
+    <h3 id="formTitle">Add student</h3>
+    <form id="studentForm" novalidate>
+      <div class="form-group">
+        <label for="fName">Student name</label>
+        <input type="text" id="fName">
+      </div>
+      <div class="form-group">
+        <label for="fRoll">Roll number</label>
+        <input type="text" id="fRoll">
+      </div>
+      <div class="form-group">
+        <label for="fDept">Department</label>
+        <select id="fDept">
+          <option value="CSE">CSE</option>
+          <option value="ECE">ECE</option>
+          <option value="EEE">EEE</option>
+          <option value="ME">ME</option>
+          <option value="CE">CE</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fAttendance">Attendance (%)</label>
+          <input type="number" id="fAttendance" min="0" max="100" step="any">
+        </div>
+        <div class="form-group">
+          <label for="fMarks">Internal marks (/100)</label>
+          <input type="number" id="fMarks" min="0" max="100" step="any">
+        </div>
+        <div class="form-group">
+          <label for="fAssignments">Assignments (%)</label>
+          <input type="number" id="fAssignments" min="0" max="100" step="any">
+        </div>
+      </div>
+      <p class="error-text" id="formError"></p>
+      <div class="modal-buttons">
+        <button type="button" class="btn secondary" id="cancelFormBtn">Cancel</button>
+        <button type="submit" class="btn">Save student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Student details -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <h3>Student details</h3>
+    <div id="detailBody"></div>
+    <div class="modal-buttons">
+      <button type="button" class="btn secondary" id="closeDetailBtn">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ---------- Data ----------
+const STORAGE_KEY = "academicRiskRadarStudents";
+let students = [];            // list of all student objects
+let editingId = null;         // id of the student being edited (null = adding a new one)
+let profileBackTo = "records"; // page to return to when Back is clicked on a profile
+
+// Fictional sample students (a mix of low, medium and high risk)
+const sampleStudents = [
+  { id: 1,  name: "Aarav Sharma", roll: "CS101", department: "CSE", attendance: 92, marks: 85, assignments: 95 },
+  { id: 2,  name: "Diya Verma",    roll: "CS102", department: "CSE", attendance: 88, marks: 78, assignments: 90 },
+  { id: 3,  name: "Rohan Mehta",   roll: "EC101", department: "ECE", attendance: 76, marks: 65, assignments: 70 },
+  { id: 4,  name: "Sneha Kapoor",  roll: "EC102", department: "ECE", attendance: 70, marks: 60, assignments: 65 },
+  { id: 5,  name: "Kabir Singh",   roll: "ME101", department: "ME",  attendance: 68, marks: 55, assignments: 50 },
+  { id: 6,  name: "Ishita Gupta",  roll: "CS103", department: "CSE", attendance: 80, marks: 45, assignments: 60 },
+  { id: 7,  name: "Arjun Nair",    roll: "CE101", department: "CE",  attendance: 62, marks: 48, assignments: 55 },
+  { id: 8,  name: "Meera Joshi",   roll: "ME102", department: "ME",  attendance: 55, marks: 40, assignments: 30 },
+  { id: 9,  name: "Vikram Rao",    roll: "CE102", department: "CE",  attendance: 45, marks: 35, assignments: 40 },
+  { id: 10, name: "Tanya Bose",    roll: "EC103", department: "ECE", attendance: 98, marks: 92, assignments: 100 },
+  { id: 11, name: "Harsh Patel",   roll: "CS104", department: "CSE", attendance: 60, marks: 30, assignments: 20 },
+  { id: 12, name: "Nisha Reddy",   roll: "CS105", department: "CSE", attendance: 72, marks: 70, assignments: 40 }
+];
+
+// ---------- localStorage ----------
+function saveStudents() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+}
+
+function loadStudents() {
+  let loaded = null;
+  try {
+    loaded = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  } catch (error) {
+    loaded = null;
+  }
+
+  if (Array.isArray(loaded)) {
+    students = loaded;
+    // Make sure every id is a number, so Edit / Delete / Profile can find the student
+    for (let i = 0; i < students.length; i++) {
+      students[i].id = Number(students[i].id);
+    }
+  } else {
+    // First visit: start with the sample data
+    students = JSON.parse(JSON.stringify(sampleStudents));
+    saveStudents();
+  }
+}
+
+function restoreSampleData() {
+  if (confirm("This will replace all current students with the sample data. Continue?")) {
+    students = JSON.parse(JSON.stringify(sampleStudents));
+    saveStudents();
+    updateAll();
+  }
+}
+
+// ---------- Risk calculation ----------
+// Performance = 40% attendance + 40% internal marks + 20% assignments
+function calculatePerformance(student) {
+  return student.attendance * 0.40 + student.marks * 0.40 + student.assignments * 0.20;
+}
+
+// Risk = 100 - performance (rounded to 1 decimal)
+function calculateRisk(student) {
+  const risk = 100 - calculatePerformance(student);
+  return Math.round(risk * 10) / 10;
+}
+
+function getCategory(riskScore) {
+  if (riskScore >= 50) {
+    return "High";
+  } else if (riskScore >= 30) {
+    return "Medium";
+  } else {
+    return "Low";
+  }
+}
+
+function riskBadge(category) {
+  return '<span class="badge ' + category.toLowerCase() + '">' + category + ' Risk</span>';
+}
+
+// ---------- Suggestions (shown in the View popup) ----------
+function getSuggestions(student) {
+  const category = getCategory(calculateRisk(student));
+  const suggestions = [];
+
+  if (category === "Low") {
+    suggestions.push("No intervention needed. Encourage the student to keep up the good work.");
+    return suggestions;
+  }
+
+  if (student.attendance < 75) {
+    suggestions.push("Attendance is low (" + student.attendance + "%). Recommend attendance improvement and a talk about the reasons for absence.");
+  }
+  if (student.marks < 50) {
+    suggestions.push("Internal marks are low (" + student.marks + "). Recommend additional academic practice and doubt-clearing sessions.");
+  }
+  if (student.assignments < 60) {
+    suggestions.push("Assignment completion is low (" + student.assignments + "%). Recommend completing the pending assignments.");
+  }
+
+  // If nothing is below the limits, point out the weakest indicator
+  if (suggestions.length === 0) {
+    const lowest = Math.min(student.attendance, student.marks, student.assignments);
+    if (lowest === student.attendance) {
+      suggestions.push("Attendance is the weakest area. Recommend attending classes more regularly.");
+    } else if (lowest === student.marks) {
+      suggestions.push("Internal marks are the weakest area. Recommend extra practice before the next test.");
+    } else {
+      suggestions.push("Assignment completion is the weakest area. Recommend submitting assignments on time.");
+    }
+  }
+  return suggestions;
+}
+
+// ---------- Helper functions ----------
+function escapeHtml(text) {
+  return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Find a student by id (returns null if not found)
+function findStudent(id) {
+  for (let i = 0; i < students.length; i++) {
+    if (students[i].id === Number(id)) {
+      return students[i];
+    }
+  }
+  return null;
+}
+
+function getNextId() {
+  let maxId = 0;
+  for (let i = 0; i < students.length; i++) {
+    if (students[i].id > maxId) {
+      maxId = students[i].id;
+    }
+  }
+  return maxId + 1;
+}
+
+// Returns a new list sorted from highest risk to lowest risk (bubble sort)
+function sortByRisk(list) {
+  const sorted = [];
+  for (let i = 0; i < list.length; i++) {
+    sorted.push(list[i]);
+  }
+  for (let i = 0; i < sorted.length - 1; i++) {
+    for (let j = 0; j < sorted.length - 1 - i; j++) {
+      if (calculateRisk(sorted[j]) < calculateRisk(sorted[j + 1])) {
+        const temp = sorted[j];
+        sorted[j] = sorted[j + 1];
+        sorted[j + 1] = temp;
+      }
+    }
+  }
+  return sorted;
+}
+
+// A student's name as a clickable link that opens the profile
+function nameLink(student) {
+  return '<button class="link-btn" onclick="showProfile(' + student.id + ')">' + escapeHtml(student.name) + '</button>';
+}
+
+// ---------- Dashboard ----------
+function updateDashboard() {
+  let high = 0, medium = 0, low = 0;
+  let attendanceSum = 0, performanceSum = 0;
+
+  for (let i = 0; i < students.length; i++) {
+    const category = getCategory(calculateRisk(students[i]));
+    if (category === "High") {
+      high++;
+    } else if (category === "Medium") {
+      medium++;
+    } else {
+      low++;
+    }
+    attendanceSum += students[i].attendance;
+    performanceSum += calculatePerformance(students[i]);
+  }
+
+  const total = students.length;
+  let avgAttendance = 0;
+  let avgPerformance = 0;
+  if (total > 0) {
+    avgAttendance = attendanceSum / total;
+    avgPerformance = performanceSum / total;
+  }
+
+  document.getElementById("statTotal").textContent = total;
+  document.getElementById("statHigh").textContent = high;
+  document.getElementById("statMedium").textContent = medium;
+  document.getElementById("statLow").textContent = low;
+  document.getElementById("statAttendance").textContent = avgAttendance.toFixed(1) + "%";
+  document.getElementById("statPerformance").textContent = avgPerformance.toFixed(1);
+
+  // Risk distribution bars (width = share of all students)
+  const names = ["High", "Medium", "Low"];
+  const counts = [high, medium, low];
+  let barsHtml = "";
+  for (let j = 0; j < names.length; j++) {
+    let percent = 0;
+    if (total > 0) {
+      percent = (counts[j] / total) * 100;
+    }
+    barsHtml += '<div class="bar-row"><span class="bar-label">' + names[j] + ' Risk</span>' +
+      '<div class="bar-track"><div class="bar-fill fill-' + names[j].toLowerCase() + '" style="width:' + percent + '%"></div></div>' +
+      '<span class="bar-value">' + counts[j] + ' (' + Math.round(percent) + '%)</span></div>';
+  }
+  document.getElementById("distributionBars").innerHTML = barsHtml;
+
+  // Top 3 highest-risk students
+  const sorted = sortByRisk(students);
+  let attentionHtml = "";
+  for (let k = 0; k < sorted.length && k < 3; k++) {
+    const risk = calculateRisk(sorted[k]);
+    attentionHtml += '<div class="detail-line"><span>' + nameLink(sorted[k]) + ' (' + escapeHtml(sorted[k].roll) + ')</span><span>' +
+      risk + ' ' + riskBadge(getCategory(risk)) + '</span></div>';
+  }
+  if (attentionHtml === "") {
+    attentionHtml = "<p>No students yet.</p>";
+  }
+  document.getElementById("attentionList").innerHTML = attentionHtml;
+
+  updateOverview(high, medium, total, avgPerformance, sorted);
+}
+
+// Builds one small list (name + score + badge) for the Academic overview card
+function makeMiniList(title, list, emptyText) {
+  let html = '<div class="mini-list"><h4>' + title + '</h4>';
+  for (let i = 0; i < list.length; i++) {
+    const risk = calculateRisk(list[i]);
+    html += '<div class="detail-line"><span>' + nameLink(list[i]) + '</span><span>' + risk + ' ' + riskBadge(getCategory(risk)) + '</span></div>';
+  }
+  if (list.length === 0) {
+    html += '<p class="note">' + emptyText + '</p>';
+  }
+  html += '</div>';
+  return html;
+}
+
+// Academic overview card at the bottom of the dashboard
+function updateOverview(high, medium, total, avgPerformance, sorted) {
+  const box = document.getElementById("overviewBody");
+  if (total === 0) {
+    box.innerHTML = "<p>Add students to see the class overview.</p>";
+    return;
+  }
+
+  // Overall class level, based on the average performance
+  const level = getCategory(100 - avgPerformance);
+  let levelText = "poor";
+  if (level === "Low") {
+    levelText = "good";
+  } else if (level === "Medium") {
+    levelText = "fair";
+  }
+
+  // Find which indicator has the lowest class average
+  let attendanceSum = 0, marksSum = 0, assignmentsSum = 0;
+  for (let i = 0; i < students.length; i++) {
+    attendanceSum += students[i].attendance;
+    marksSum += students[i].marks;
+    assignmentsSum += students[i].assignments;
+  }
+  let weakestName = "attendance";
+  let weakestAverage = attendanceSum / total;
+  if (marksSum / total < weakestAverage) {
+    weakestName = "internal marks";
+    weakestAverage = marksSum / total;
+  }
+  if (assignmentsSum / total < weakestAverage) {
+    weakestName = "assignments";
+    weakestAverage = assignmentsSum / total;
+  }
+
+  // Medium-risk students close to the high-risk line (score 40 to 49), max 3
+  const closeList = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const risk = calculateRisk(sorted[i]);
+    if (risk >= 40 && risk < 50 && closeList.length < 3) {
+      closeList.push(sorted[i]);
+    }
+  }
+
+  // Three students with the lowest risk (from the end of the sorted list)
+  const bestList = [];
+  for (let i = sorted.length - 1; i >= 0 && bestList.length < 3; i--) {
+    bestList.push(sorted[i]);
+  }
+
+  let verbHigh = "need";
+  if (high === 1) { verbHigh = "needs"; }
+  let verbMedium = "are";
+  if (medium === 1) { verbMedium = "is"; }
+
+  box.innerHTML =
+    '<p>The class performance is <strong>' + levelText + '</strong> (average ' + avgPerformance.toFixed(1) + ' out of 100). ' +
+    '<strong>' + high + '</strong> of ' + total + ' students ' + verbHigh + ' immediate attention (high risk) and ' +
+    medium + ' ' + verbMedium + ' at medium risk. The weakest area across the class is <strong>' +
+    weakestName + '</strong> (average ' + weakestAverage.toFixed(1) + '%).</p>' +
+    '<div class="meter-track"><div class="bar-fill fill-' + level.toLowerCase() + '" style="width:' + avgPerformance + '%"></div></div>' +
+    '<div class="two-columns">' +
+      makeMiniList("Close to high risk (score 40 to 49)", closeList, "No students are close to the high-risk line.") +
+      makeMiniList("Strongest performers", bestList, "No students yet.") +
+    '</div>';
+}
+
+// ---------- Student records table ----------
+function displayStudents() {
+  const searchText = document.getElementById("searchInput").value.trim().toLowerCase();
+  const filter = document.getElementById("filterSelect").value;
+  let rowsHtml = "";
+  let shown = 0;
+
+  for (let i = 0; i < students.length; i++) {
+    const s = students[i];
+    const risk = calculateRisk(s);
+    const category = getCategory(risk);
+
+    // Search by name or roll number, and filter by risk category
+    const matchesSearch = s.name.toLowerCase().indexOf(searchText) !== -1 ||
+                          s.roll.toLowerCase().indexOf(searchText) !== -1;
+    const matchesFilter = (filter === "all" || filter === category);
+
+    if (matchesSearch && matchesFilter) {
+      shown++;
+      // Clicking the roll number or name opens the student's profile
+      rowsHtml += "<tr>" +
+        '<td class="clickable" onclick="showProfile(' + s.id + ')">' + escapeHtml(s.roll) + "</td>" +
+        '<td class="clickable" onclick="showProfile(' + s.id + ')"><button class="link-btn">' + escapeHtml(s.name) + "</button></td>" +
+        "<td>" + s.attendance + "%</td>" +
+        "<td>" + s.marks + "</td>" +
+        "<td>" + s.assignments + "%</td>" +
+        "<td>" + risk + "</td>" +
+        "<td>" + riskBadge(category) + "</td>" +
+        "<td>" +
+          '<button class="btn small secondary" onclick="viewStudent(' + s.id + ')">View</button>' +
+          '<button class="btn small" onclick="openForm(' + s.id + ')">Edit</button>' +
+          '<button class="btn small danger" onclick="deleteStudent(' + s.id + ')">Delete</button>' +
+        "</td></tr>";
+    }
+  }
+
+  document.getElementById("studentTableBody").innerHTML = rowsHtml;
+  if (shown === 0) {
+    document.getElementById("emptyMessage").style.display = "block";
+  } else {
+    document.getElementById("emptyMessage").style.display = "none";
+  }
+}
+
+// ---------- Risk Analysis page ----------
+function displayRanking() {
+  const sorted = sortByRisk(students);
+  let highCount = 0, mediumCount = 0, lowCount = 0;
+  let html = "";
+
+  for (let i = 0; i < sorted.length; i++) {
+    const risk = calculateRisk(sorted[i]);
+    const category = getCategory(risk);
+    if (category === "High") {
+      highCount++;
+    } else if (category === "Medium") {
+      mediumCount++;
+    } else {
+      lowCount++;
+    }
+    html += '<div class="rank-row"><span class="rank-no">' + (i + 1) + '</span>' + nameLink(sorted[i]) +
+      '<div class="rank-track"><div class="bar-fill fill-' + category.toLowerCase() + '" style="width:' + risk + '%"></div></div>' +
+      '<span class="rank-score">' + risk + '</span>' + riskBadge(category) + '</div>';
+  }
+  if (html === "") {
+    html = "<p>No students to analyse yet.</p>";
+  }
+  document.getElementById("analysisList").innerHTML = html;
+
+  document.getElementById("analysisSummary").innerHTML =
+    '<div class="stat-card high"><div class="label">High risk</div><div class="value">' + highCount + '</div></div>' +
+    '<div class="stat-card medium"><div class="label">Medium risk</div><div class="value">' + mediumCount + '</div></div>' +
+    '<div class="stat-card low"><div class="label">Low risk</div><div class="value">' + lowCount + '</div></div>';
+}
+
+// Refresh every part of the page after the data changes
+function updateAll() {
+  updateDashboard();
+  displayStudents();
+  displayRanking();
+}
+
+// ---------- Add / Edit form ----------
+function openForm(id) {
+  document.getElementById("formError").textContent = "";
+  const s = findStudent(id);
+
+  if (s !== null) {
+    // Edit mode: fill the form with the student's current data
+    editingId = s.id;
+    document.getElementById("formTitle").textContent = "Edit student";
+    document.getElementById("fName").value = s.name;
+    document.getElementById("fRoll").value = s.roll;
+    document.getElementById("fDept").value = s.department;
+    document.getElementById("fAttendance").value = s.attendance;
+    document.getElementById("fMarks").value = s.marks;
+    document.getElementById("fAssignments").value = s.assignments;
+  } else {
+    // Add mode: empty form
+    editingId = null;
+    document.getElementById("formTitle").textContent = "Add student";
+    document.getElementById("studentForm").reset();
+  }
+  document.getElementById("formModal").classList.add("show");
+}
+
+function closeForm() {
+  document.getElementById("formModal").classList.remove("show");
+  editingId = null;
+}
+
+// Returns true only if the text is a number from 0 to 100
+function isValidPercent(text) {
+  if (text.trim() === "") {
+    return false;
+  }
+  const number = Number(text);
+  return !isNaN(number) && number >= 0 && number <= 100;
+}
+
+// Runs when "Save student" is clicked (adds a new student or updates an existing one)
+function saveStudent(event) {
+  event.preventDefault();
+  const name = document.getElementById("fName").value.trim();
+  const roll = document.getElementById("fRoll").value.trim();
+  const department = document.getElementById("fDept").value;
+  const attendanceText = document.getElementById("fAttendance").value;
+  const marksText = document.getElementById("fMarks").value;
+  const assignmentsText = document.getElementById("fAssignments").value;
+  const errorBox = document.getElementById("formError");
+
+  // Validation
+  if (name === "") {
+    errorBox.textContent = "Please enter the student name.";
+    return;
+  }
+  if (roll === "") {
+    errorBox.textContent = "Please enter the roll number.";
+    return;
+  }
+  if (!isValidPercent(attendanceText)) {
+    errorBox.textContent = "Attendance must be a number from 0 to 100.";
+    return;
+  }
+  if (!isValidPercent(marksText)) {
+    errorBox.textContent = "Internal marks must be a number from 0 to 100.";
+    return;
+  }
+  if (!isValidPercent(assignmentsText)) {
+    errorBox.textContent = "Assignment completion must be a number from 0 to 100.";
+    return;
+  }
+
+  // Roll numbers must be unique (ignore the student being edited)
+  for (let i = 0; i < students.length; i++) {
+    if (students[i].roll.toLowerCase() === roll.toLowerCase() && students[i].id !== editingId) {
+      errorBox.textContent = "This roll number already exists.";
+      return;
+    }
+  }
+
+  if (editingId !== null) {
+    // Edit: change the existing student's values
+    const s = findStudent(editingId);
+    if (s === null) {
+      errorBox.textContent = "This student could not be found. Close the form and try again.";
+      return;
+    }
+    s.name = name;
+    s.roll = roll;
+    s.department = department;
+    s.attendance = Number(attendanceText);
+    s.marks = Number(marksText);
+    s.assignments = Number(assignmentsText);
+  } else {
+    // Add: create a new student object and put it in the list
+    const newStudent = {
+      id: getNextId(),
+      name: name,
+      roll: roll,
+      department: department,
+      attendance: Number(attendanceText),
+      marks: Number(marksText),
+      assignments: Number(assignmentsText)
+    };
+    students.push(newStudent);
+  }
+
+  saveStudents();   // keep the data after refresh
+  updateAll();      // risk is recalculated while the pages are redrawn
+  closeForm();
+}
+
+// ---------- Delete and View ----------
+function deleteStudent(id) {
+  const s = findStudent(id);
+  if (s === null) {
+    return;
+  }
+  if (confirm("Delete " + s.name + " permanently?")) {
+    // Build a new list without this student
+    const remaining = [];
+    for (let i = 0; i < students.length; i++) {
+      if (students[i].id !== s.id) {
+        remaining.push(students[i]);
+      }
+    }
+    students = remaining;
+    saveStudents();
+    updateAll();
+  }
+}
+
+// Quick details popup
+function viewStudent(id) {
+  const s = findStudent(id);
+  if (s === null) {
+    return;
+  }
+  const risk = calculateRisk(s);
+  const category = getCategory(risk);
+  const suggestions = getSuggestions(s);
+
+  let html =
+    '<div class="detail-line"><span>Name</span><strong>' + escapeHtml(s.name) + '</strong></div>' +
+    '<div class="detail-line"><span>Roll number</span><strong>' + escapeHtml(s.roll) + '</strong></div>' +
+    '<div class="detail-line"><span>Department</span><strong>' + escapeHtml(s.department) + '</strong></div>' +
+    '<div class="detail-line"><span>Attendance</span><strong>' + s.attendance + '%</strong></div>' +
+    '<div class="detail-line"><span>Internal marks</span><strong>' + s.marks + ' / 100</strong></div>' +
+    '<div class="detail-line"><span>Assignment completion</span><strong>' + s.assignments + '%</strong></div>' +
+    '<div class="detail-line"><span>Performance score</span><strong>' + calculatePerformance(s).toFixed(1) + '</strong></div>' +
+    '<div class="detail-line"><span>Risk score</span><strong>' + risk + ' ' + riskBadge(category) + '</strong></div>' +
+    '<h4 style="margin-top:14px">Suggestions</h4><ul class="suggestions">';
+  for (let i = 0; i < suggestions.length; i++) {
+    html += "<li>" + suggestions[i] + "</li>";
+  }
+  html += "</ul>";
+
+  document.getElementById("detailBody").innerHTML = html;
+  document.getElementById("detailModal").classList.add("show");
+}
+
+// ---------- Student profile page ----------
+// Colour of an indicator bar: 75+ green, 50 to 74 orange, below 50 red
+function indicatorClass(value) {
+  if (value >= 75) {
+    return "low";
+  } else if (value >= 50) {
+    return "medium";
+  } else {
+    return "high";
+  }
+}
+
+function showProfile(id) {
+  const s = findStudent(id);
+  if (s === null) {
+    return;
+  }
+
+  // Remember which page we came from, so Back returns there
+  const currentPage = document.querySelector(".page.active");
+  if (currentPage.id !== "profile") {
+    profileBackTo = currentPage.id;
+  }
+
+  const risk = calculateRisk(s);
+  const category = getCategory(risk);
+
+  // The three indicators. "limit" is the value below which an indicator counts as weak.
+  const indicators = [
+    { label: "Attendance", value: s.attendance, limit: 75, action: "Improve class attendance and talk to the student about the reasons for absence." },
+    { label: "Internal marks", value: s.marks, limit: 50, action: "Attend additional practice sessions and doubt-clearing classes." },
+    { label: "Assignment completion", value: s.assignments, limit: 60, action: "Complete the pending assignments and submit future ones on time." }
+  ];
+
+  // Sort a copy so the weakest indicator comes first (simple bubble sort)
+  const weakFirst = [indicators[0], indicators[1], indicators[2]];
+  for (let i = 0; i < weakFirst.length - 1; i++) {
+    for (let j = 0; j < weakFirst.length - 1 - i; j++) {
+      if (weakFirst[j].value > weakFirst[j + 1].value) {
+        const temp = weakFirst[j];
+        weakFirst[j] = weakFirst[j + 1];
+        weakFirst[j + 1] = temp;
+      }
+    }
+  }
+  const weakest = weakFirst[0];
+
+  // Recommended actions: the two weakest indicators, plus the third if it is also below its limit
+  let actionsHtml = '<ul class="suggestions">';
+  actionsHtml += "<li>" + weakFirst[0].action + "</li>";
+  actionsHtml += "<li>" + weakFirst[1].action + "</li>";
+  if (weakFirst[2].value < weakFirst[2].limit) {
+    actionsHtml += "<li>" + weakFirst[2].action + "</li>";
+  }
+  actionsHtml += "</ul>";
+  if (category === "Low") {
+    actionsHtml += '<p class="note">This student is low risk, so these are optional improvements rather than urgent steps.</p>';
+  }
+
+  // Progress bars for the three indicators
+  let barsHtml = "";
+  for (let i = 0; i < indicators.length; i++) {
+    let weakTag = "";
+    let rowClass = "bar-row";
+    if (indicators[i].label === weakest.label) {
+      weakTag = '<span class="weak-tag">Weakest</span>';
+      rowClass = "bar-row weak";
+    }
+    barsHtml += '<div class="' + rowClass + '"><span class="bar-label" style="width:200px">' + indicators[i].label + weakTag + '</span>' +
+      '<div class="bar-track"><div class="bar-fill fill-' + indicatorClass(indicators[i].value) + '" style="width:' + indicators[i].value + '%"></div></div>' +
+      '<span class="bar-value" style="width:50px">' + indicators[i].value + '</span></div>';
+  }
+
+  // Why the student has this risk level
+  let rangeText = "50 or above";
+  let borderColor = "var(--red)";
+  if (category === "Low") {
+    rangeText = "below 30";
+    borderColor = "var(--green)";
+  } else if (category === "Medium") {
+    rangeText = "30 to 49";
+    borderColor = "var(--orange)";
+  }
+  const explanation = '<strong>' + escapeHtml(s.name) + '</strong> has a risk score of <strong>' + risk + '</strong>, which is in the <strong>' + category +
+    ' risk</strong> range (' + rangeText + '). The overall performance score is ' + calculatePerformance(s).toFixed(1) +
+    ' out of 100, worked out from attendance (40%), internal marks (40%) and assignments (20%). The weakest indicator is <strong>' +
+    weakest.label.toLowerCase() + '</strong> at ' + weakest.value + '.';
+
+  // Name of the page the Back button returns to
+  let backName = "Dashboard";
+  if (profileBackTo === "records") {
+    backName = "Student Records";
+  } else if (profileBackTo === "analysis") {
+    backName = "Risk Analysis";
+  }
+  document.getElementById("profileBackBtn").innerHTML = "&larr; Back to " + backName;
+
+  document.getElementById("profileBody").innerHTML =
+    '<div class="profile-title"><h2>' + escapeHtml(s.name) + '</h2>' + riskBadge(category) + '</div>' +
+    '<p class="subtitle">Individual student profile</p>' +
+    '<div class="two-columns">' +
+      '<div class="card"><h3>Student information</h3>' +
+        '<div class="detail-line"><span>Name</span><strong>' + escapeHtml(s.name) + '</strong></div>' +
+        '<div class="detail-line"><span>Roll number</span><strong>' + escapeHtml(s.roll) + '</strong></div>' +
+        '<div class="detail-line"><span>Department</span><strong>' + escapeHtml(s.department) + '</strong></div>' +
+      '</div>' +
+      '<div class="card"><h3>Academic performance</h3>' +
+        '<div class="detail-line"><span>Attendance</span><strong>' + s.attendance + '%</strong></div>' +
+        '<div class="detail-line"><span>Internal marks</span><strong>' + s.marks + ' / 100</strong></div>' +
+        '<div class="detail-line"><span>Assignment completion</span><strong>' + s.assignments + '%</strong></div>' +
+        '<div class="detail-line"><span>Overall performance score</span><strong>' + calculatePerformance(s).toFixed(1) + '</strong></div>' +
+        '<div class="detail-line"><span>Academic risk score</span><strong>' + risk + '</strong></div>' +
+        '<div class="detail-line"><span>Risk category</span>' + riskBadge(category) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><h3>Performance analysis</h3>' + barsHtml +
+      '<div class="callout" style="border-left-color:' + borderColor + '">' + explanation + '</div>' +
+    '</div>' +
+    '<div class="card"><h3>Recommended actions</h3>' + actionsHtml + '</div>';
+
+  showSection("profile", profileBackTo);
+  window.scrollTo(0, 0);
+}
+
+// ---------- Navigation ----------
+// Show one page and hide the others. "navName" is the sidebar button to highlight.
+function showSection(name, navName) {
+  if (navName === undefined) {
+    navName = name;
+  }
+  const pages = document.querySelectorAll(".page");
+  for (let i = 0; i < pages.length; i++) {
+    if (pages[i].id === name) {
+      pages[i].classList.add("active");
+    } else {
+      pages[i].classList.remove("active");
+    }
+  }
+  const buttons = document.querySelectorAll(".nav-btn");
+  for (let j = 0; j < buttons.length; j++) {
+    if (buttons[j].getAttribute("data-section") === navName) {
+      buttons[j].classList.add("active");
+    } else {
+      buttons[j].classList.remove("active");
+    }
+  }
+}
+
+// ---------- Event listeners ----------
+const navButtons = document.querySelectorAll(".nav-btn");
+for (let n = 0; n < navButtons.length; n++) {
+  navButtons[n].addEventListener("click", function () {
+    showSection(this.getAttribute("data-section"));
+  });
+}
+
+document.getElementById("profileBackBtn").addEventListener("click", function () {
+  showSection(profileBackTo);
+  window.scrollTo(0, 0);
+});
+document.getElementById("addBtn").addEventListener("click", function () {
+  openForm(null);
+});
+document.getElementById("restoreBtn").addEventListener("click", restoreSampleData);
+document.getElementById("searchInput").addEventListener("input", displayStudents);
+document.getElementById("filterSelect").addEventListener("change", displayStudents);
+document.getElementById("studentForm").addEventListener("submit", saveStudent);
+document.getElementById("cancelFormBtn").addEventListener("click", closeForm);
+document.getElementById("closeDetailBtn").addEventListener("click", function () {
+  document.getElementById("detailModal").classList.remove("show");
+});
+
+// Clicking the dark background closes a popup
+document.getElementById("formModal").addEventListener("click", function (event) {
+  if (event.target === this) {
+    closeForm();
+  }
+});
+document.getElementById("detailModal").addEventListener("click", function (event) {
+  if (event.target === this) {
+    this.classList.remove("show");
+  }
+});
+
+// ---------- Start the app ----------
+loadStudents();
+updateAll();
+</script>
+</body>
+</html>
